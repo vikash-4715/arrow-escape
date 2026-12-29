@@ -11,7 +11,9 @@ Levels are more challenging and show no character names. Clear each picture to g
 | `shapes.js` | The animal and item pictures; add your own here |
 | `logic.js` | Level generator, difficulty (`spec`) and the blocking rule |
 | `game.js` | Drawing, input, lives, sound, saving |
+| `poki.js` | Poki SDK: loading, play, stop and ad-break events |
 | `style.css` | Styling around the board |
+| `fonts/` | The Fredoka font and its licence |
 
 Every third level uses long arrows. Levels choose from more generated layouts to favor trickier puzzles.
 

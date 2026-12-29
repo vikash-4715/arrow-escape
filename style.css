@@ -1,3 +1,4 @@
+@font-face{font-family:Fredoka;font-weight:500 700;font-display:swap;src:url(fonts/fredoka-latin.woff2) format("woff2")}
 :root{color-scheme:light;--ink:#16203a;--blue:#1f5fe0;--red:#e5203a;
   --sky:#067a94;--low:#8fe0d6;--sun:#fff6d6;--far:#4fc0a8;--mid:#1f9a80;--near:#0c6b60;--dark:#07485a}
 *{box-sizing:border-box;min-width:0}

@@ -1,5 +1,5 @@
 {
-  const { DIRS, makeLevel, trace, remove } = globalThis.ArrowLogic;
+  const { DIRS, makeLevel, trace, remove } = globalThis.ArrowLogic, Poki = globalThis.Poki;
   const $ = id => document.getElementById(id);
   const cv = $('board'), g = cv.getContext('2d');
   const BLACK = '#000', RED = '#e5203a', ACTIVE = '#1f5fe0', PREVIEW = '#cdd1d8', LINE = 0.085;
@@ -16,7 +16,7 @@
 
   let save = { unlocked: 1, sound: true, cur: null };
   let level, gone, lives, hints, locked, sel = -1, hinted = -1, pressed = -1, pressedPointer = -1, born = 0;
-  let moves = [], bits = [], view = { w: 0, h: 0, x: 0, y: 0, c: 20 }, raf = 0, turn = 0;
+  let moves = [], bits = [], view = { w: 0, h: 0, x: 0, y: 0, c: 20 }, raf = 0, turn = 0, begun = false;
 
   // ---------- saving ----------
   const isLevel = n => Number.isSafeInteger(n) && n > 0;
@@ -34,7 +34,7 @@
   // ---------- sound ----------
   let ac;
   function tone(from, to, time, type = 'sine', vol = 0.12, wait = 0) {
-    if (!save.sound) return;
+    if (!save.sound || Poki.inAd) return;
     try {
       ac ||= new (window.AudioContext || window.webkitAudioContext)();
       if (ac.state === 'suspended') ac.resume().catch(() => {});
@@ -47,7 +47,7 @@
 
   // ---------- level flow ----------
   function start(n, saved) {
-    turn++;
+    turn++; Poki.stop(); begun = false;
     level = makeLevel(n); gone = new Set(); lives = LIVES; hints = HINTS;
     moves = []; bits = []; sel = hinted = pressed = -1; pressedPointer = -1; locked = false; born = performance.now();
     if (saved && saved.v === PUZZLES && saved.lives > 0 && Array.isArray(saved.gone) && saved.gone.length < level.arrows.length) {
@@ -75,6 +75,11 @@
     $('hints').textContent = hints; $('hint').disabled = !hints;
     $('sound').setAttribute('aria-pressed', save.sound);
   }
+  function play() { // the player's first move in a level, or the first after an interruption
+    Poki.start();
+    if (!begun) { begun = true; Poki.measure(level.n, 'start'); }
+  }
+  function finish(result) { Poki.stop(); Poki.measure(level.n, result); }
   function later(ms, fn) { const t = turn; setTimeout(() => t === turn && fn(), ms); }
   function dialog(win) {
     const o = $('over');
@@ -86,7 +91,12 @@
     $('overP').textContent = win ? (lives === LIVES ? 'Perfect! Level complete.' : `${lives} of ${LIVES} lives left.`)
       : 'You get 3 new lives for another try.';
     $('overB').textContent = win ? 'Next level' : 'Try again';
-    $('overB').onclick = () => { start(win ? level.n + 1 : level.n); cv.focus({ preventScroll: true }); };
+    $('overB').disabled = false;
+    $('overB').onclick = async () => {
+      $('overB').disabled = true;
+      await Poki.adBreak();
+      start(win ? level.n + 1 : level.n); play(); cv.focus({ preventScroll: true });
+    };
     $('ui').inert = true; o.hidden = false; $('overB').focus({ preventScroll: true });
   }
 
@@ -99,7 +109,7 @@
       moves.push({ id, t: now, out: true });
       tone(330 + 30 * (gone.size % 8), 900 + 40 * (gone.size % 8), 0.18, 'triangle');
       if (gone.size === level.arrows.length) {
-        locked = true; save.unlocked = Math.max(save.unlocked, level.n + 1);
+        locked = true; finish('complete'); save.unlocked = Math.max(save.unlocked, level.n + 1);
         later(calm ? 100 : 450, () => { burst(); [523, 659, 784, 1047].forEach((f, i) => tone(f, f, 0.25, 'triangle', 0.12, i * 0.09)); });
         later(calm ? 200 : 1000, () => dialog(true));
       }
@@ -108,7 +118,7 @@
       moves.push({ id, t: now, gap, blocker, go: 70 + gap * 28 });
       tone(170, 70, 0.28, 'square', 0.08, (70 + gap * 28) / 1000);
       try { navigator.vibrate?.(60); } catch { /* not supported */ }
-      if (lives <= 0) { locked = true; later(900 + gap * 28, () => dialog(false)); }
+      if (lives <= 0) { locked = true; finish('fail'); later(900 + gap * 28, () => dialog(false)); }
     }
     hud(); store(); wake();
   }
@@ -214,6 +224,7 @@
   }
   cv.addEventListener('pointerdown', e => {
     if (e.button || locked) return;
+    play();
     if (sel >= 0) sel = -1;
     pressed = pick(e.clientX, e.clientY); pressedPointer = e.pointerId;
     cv.setPointerCapture(e.pointerId); wake();
@@ -235,8 +246,9 @@
   });
   cv.addEventListener('blur', () => { sel = pressed = pressedPointer = -1; wake(); });
   cv.addEventListener('keydown', e => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.metaKey || e.ctrlKey || e.altKey || locked) return;
     const d = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].indexOf(e.key);
+    if (d >= 0 || e.key === 'Enter' || e.key === ' ') play();
     if (d >= 0) {
       e.preventDefault();
       const head = i => spot(level.arrows[i].path.at(-1)), live = level.arrows.map((_, i) => i).filter(i => !gone.has(i));
@@ -254,6 +266,7 @@
   });
   $('hint').onclick = () => {
     if (locked || !hints || hinted >= 0) return;
+    play();
     hinted = level.arrows.findIndex((_, i) => !gone.has(i) && trace(level, i).blocker < 0);
     hints--; tone(660, 880, 0.15); hud(); store(); wake();
   };
@@ -261,14 +274,16 @@
   $('prev').onclick = () => start(level.n - 1);
   $('next').onclick = () => start(level.n + 1);
   $('sound').onclick = () => { save.sound = !save.sound; hud(); store(); tone(520, 780, 0.12); };
+  document.addEventListener('visibilitychange', () => { if (document.hidden) Poki.stop(); });
   addEventListener('resize', layout);
   const ro = new ResizeObserver(() => level && layout()); ro.observe($('stage'));
 
   // ---------- start ----------
   $('stars').innerHTML = Array.from({ length: 70 }, (_, i) => `<circle cx="${i * 173 % 1200}" cy="${i * 97 % 430}" r="${1 + i % 3 * 0.7}" opacity="${0.4 + i % 4 * 0.2}"/>`).join('');
   try { read(JSON.parse(localStorage.getItem(KEY))); } catch { /* first visit, or storage is off */ }
+  Poki.init();
   const hot = window.claude?.hot;
   hot?.snapshot?.(() => save);
-  const boot = d => { read(d); start(save.cur?.n ?? save.unlocked, save.cur); };
+  const boot = d => { read(d); start(save.cur?.n ?? save.unlocked, save.cur); Poki.loaded(); };
   hot?.ready ? hot.ready(boot) : boot(hot?.data);
 }
