@@ -33,7 +33,7 @@
       long: n % 3 === 0, // every third level uses long, winding arrows
       maxLen: n % 3 === 0 ? Math.round(18 + t * (14 + r() * 14)) : Math.round(4 + t * (5 + r() * 6)),
       straight: 0.35 + r() * 0.4,
-      tries: 1 + Math.min(7, Math.floor(n / 6)),
+      tries: 4 + Math.min(4, Math.floor(n / 10)),
     };
   }
 

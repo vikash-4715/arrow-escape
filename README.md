@@ -1,7 +1,7 @@
 # Arrow Escape
 
-Tap an arrow to slide it off the board. If another arrow is in its way, you lose one of 3 lives.
-Each level is an animal or item made of thin black arrows. Clear it to go on. Levels never end.
+Hold an arrow to preview its path, then release to slide it off the board. If another arrow is in its way, you lose one of 3 lives.
+Levels are more challenging and show no character names. Clear each picture to go on; levels never end.
 
 - **Play:** open `index.html` in a browser.
 - **Check levels:** `node tools/check-levels.js 1000` proves that each one can be cleared.
@@ -13,7 +13,7 @@ Each level is an animal or item made of thin black arrows. Clear it to go on. Le
 | `game.js` | Drawing, input, lives, sound, saving |
 | `style.css` | Styling around the board |
 
-Every third level uses long arrows.
+Every third level uses long arrows. Levels choose from more generated layouts to favor trickier puzzles.
 
 The scenery colours change every five levels (`SCENES` in `game.js`).
 

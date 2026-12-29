@@ -2,7 +2,7 @@
   const { DIRS, makeLevel, trace, remove } = globalThis.ArrowLogic;
   const $ = id => document.getElementById(id);
   const cv = $('board'), g = cv.getContext('2d');
-  const BLACK = '#000', RED = '#e5203a', ACTIVE = '#1f5fe0', LINE = 0.085;
+  const BLACK = '#000', RED = '#e5203a', ACTIVE = '#1f5fe0', PREVIEW = '#cdd1d8', LINE = 0.085;
   // The scenery changes every five levels: sky top, sky bottom, sun, far hills, middle hills, near hills, dark shade.
   const SCENES = [
     ['#067a94', '#8fe0d6', '#fff6d6', '#4fc0a8', '#1f9a80', '#0c6b60', '#07485a'],
@@ -11,11 +11,11 @@
     ['#1c7a4c', '#d2f0b4', '#fffbe0', '#7cc468', '#358f50', '#17603a', '#0d4127'],
     ['#12184a', '#5661c4', '#f3f0ff', '#424bab', '#2a3180', '#181d54', '#0c1036'],
   ];
-  const LIVES = 3, HINTS = 3, KEY = 'arrow-escape-v1', PUZZLES = 3; // raise PUZZLES when the generator changes, so half-played old boards are dropped
+  const LIVES = 3, HINTS = 3, KEY = 'arrow-escape-v1', PUZZLES = 4;
   const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 
   let save = { unlocked: 1, sound: true, cur: null };
-  let level, gone, lives, hints, locked, sel = -1, hinted = -1, born = 0;
+  let level, gone, lives, hints, locked, sel = -1, hinted = -1, pressed = -1, pressedPointer = -1, born = 0;
   let moves = [], bits = [], view = { w: 0, h: 0, x: 0, y: 0, c: 20 }, raf = 0, turn = 0;
 
   // ---------- saving ----------
@@ -49,15 +49,14 @@
   function start(n, saved) {
     turn++;
     level = makeLevel(n); gone = new Set(); lives = LIVES; hints = HINTS;
-    moves = []; bits = []; sel = hinted = -1; locked = false; born = performance.now();
+    moves = []; bits = []; sel = hinted = pressed = -1; pressedPointer = -1; locked = false; born = performance.now();
     if (saved && saved.v === PUZZLES && saved.lives > 0 && Array.isArray(saved.gone) && saved.gone.length < level.arrows.length) {
       for (const i of saved.gone) if (level.arrows[i] && !gone.has(i)) { gone.add(i); remove(level, i); }
       lives = Math.min(LIVES, saved.lives); hints = Math.max(0, Math.min(HINTS, saved.hints | 0));
     }
     $('over').hidden = true; $('ui').inert = false;
-    const tip = n === 1 ? 'Tap an arrow that has a clear way out.' : n === 2 ? 'Blocked arrows cost a life. Look ahead first.' : '';
+    const tip = n === 1 ? 'Hold an arrow to preview its path, then release to move it.' : n === 2 ? 'Blocked arrows cost a life. Look ahead first.' : '';
     $('tip').textContent = tip; $('tip').hidden = !tip;
-    $('name').textContent = level.name + (level.long ? ', long arrows' : '');
     const k = Math.floor((n - 1) / 5) % SCENES.length;
     ['sky', 'low', 'sun', 'far', 'mid', 'near', 'dark'].forEach((v, i) => document.body.style.setProperty('--' + v, SCENES[k][i]));
     document.querySelector('meta[name=theme-color]').content = SCENES[k][0];
@@ -84,7 +83,7 @@
       ? [0, 1, 2].map(i => `<svg viewBox="0 0 48 48" class="star${i < lives ? ' won' : ''}"><path d="M24 4l6 13 14 1.700-10.400 9.600L36.400 42 24 35l-12.400 7 2.800-13.700L4 18.700 18 17z"/></svg>`).join('')
       : '<svg viewBox="0 0 100 92"><path d="M50 84C14 60 8 42 8 28a21 21 0 0 1 42-6 21 21 0 0 1 42 6c0 14-6 32-42 56z" fill="#e5203a"/><path d="M52 14L40 36l18 10-10 24" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round"/></svg>';
     $('overT').textContent = win ? `Level ${level.n} clear` : 'Out of lives';
-    $('overP').textContent = win ? (lives === LIVES ? `Perfect! The ${level.name.toLowerCase()} is free.` : `${lives} of ${LIVES} lives left.`)
+    $('overP').textContent = win ? (lives === LIVES ? 'Perfect! Level complete.' : `${lives} of ${LIVES} lives left.`)
       : 'You get 3 new lives for another try.';
     $('overB').textContent = win ? 'Next level' : 'Try again';
     $('overB').onclick = () => { start(win ? level.n + 1 : level.n); cv.focus({ preventScroll: true }); };
@@ -119,7 +118,7 @@
     const r = $('stage').getBoundingClientRect(), d = Math.min(3, devicePixelRatio || 1);
     view.w = innerWidth; view.h = innerHeight;
     cv.width = view.w * d; cv.height = view.h * d; g.setTransform(d, 0, 0, d, 0, 0);
-    const c = view.c = Math.max(6, Math.min(44, (r.width - 26) / (level.cols + 0.3), (r.height - 26) / (level.rows + 0.3)));
+    const c = view.c = Math.max(6, Math.min(52, (r.width - 12) / (level.cols + 0.3), (r.height - 12) / (level.rows + 0.3)));
     view.x = r.left + (r.width - c * level.cols) / 2; view.y = r.top + (r.height - c * level.rows) / 2;
     wake();
   }
@@ -166,10 +165,18 @@
     const moving = new Map(moves.map(m => [m.id, m]));
     const pulse = calm ? 0.5 : (Math.sin(now / 160) + 1) / 2;
     const struck = new Set(moves.filter(m => !m.out && now - m.t > m.go && now - m.t < m.go + 260).map(m => m.blocker));
+    // The held arrow's way out, drawn before the arrows so it stays behind them.
+    if (pressed >= 0 && !gone.has(pressed) && !moving.has(pressed)) {
+      const { gap, blocker } = trace(level, pressed), { path, dir } = level.arrows[pressed];
+      const [hx, hy] = spot(path.at(-1)), [dx, dy] = DIRS[dir];
+      const distance = gap + (blocker < 0 ? 1 : 0.65);
+      g.save(); g.strokeStyle = PREVIEW; g.lineWidth = Math.max(2, c * LINE * 1.4); g.lineCap = 'round';
+      g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + dx * distance * c, hy + dy * distance * c); g.stroke(); g.restore();
+    }
     level.arrows.forEach((a, id) => {
       if (gone.has(id) || moving.has(id)) return;
       const end = a.path.length - 1;
-      const lit = id === hinted || id === sel;
+      const lit = id === hinted || id === sel || id === pressed;
       if (id === hinted && !calm) busy = true;
       arrow(id, 0, Math.max(0.05, end * (1 - (1 - grow) ** 3)), lit ? ACTIVE : BLACK, struck.has(id) ? LINE * 2 : id === hinted ? LINE * (1.5 + pulse) : lit ? LINE * 1.6 : LINE);
     });
@@ -205,13 +212,28 @@
     level.owner.forEach((o, i) => { if (o >= 0) { const [a, b] = spot(i), d = Math.hypot(a - px, b - py); if (d < near) { near = d; best = o; } } });
     return best;
   }
-  cv.addEventListener('pointerdown', e => { if (e.button) return; if (sel >= 0) { sel = -1; wake(); } tap(pick(e.clientX, e.clientY)); });
+  cv.addEventListener('pointerdown', e => {
+    if (e.button || locked) return;
+    if (sel >= 0) sel = -1;
+    pressed = pick(e.clientX, e.clientY); pressedPointer = e.pointerId;
+    cv.setPointerCapture(e.pointerId); wake();
+  });
+  cv.addEventListener('pointerup', e => {
+    if (e.pointerId !== pressedPointer) return;
+    const id = pressed; pressed = pressedPointer = -1; wake(); tap(id);
+  });
+  function cancelPress(e) {
+    if (e.pointerId !== pressedPointer) return;
+    pressed = pressedPointer = -1; wake();
+  }
+  cv.addEventListener('pointercancel', cancelPress);
+  cv.addEventListener('lostpointercapture', cancelPress);
   cv.addEventListener('pointermove', e => { 
     if (e.pointerType !== 'mouse') return;
     const id = locked ? -1 : pick(e.clientX, e.clientY);
     cv.style.cursor = id >= 0 ? 'pointer' : '';
   });
-  cv.addEventListener('blur', () => { sel = -1; wake(); });
+  cv.addEventListener('blur', () => { sel = pressed = pressedPointer = -1; wake(); });
   cv.addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     const d = ['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp'].indexOf(e.key);

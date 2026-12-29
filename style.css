@@ -29,7 +29,6 @@ h1{flex:1;margin:0;font-size:clamp(22px,6.4vw,30px);font-weight:700;line-height:
 .card button:disabled{background:#e8ecf4;color:#a3adc2}
 .now{display:grid;text-align:center}
 #num{font-size:clamp(28px,8vw,36px);font-weight:700;line-height:1.05;white-space:nowrap}
-#name{color:#53607c}
 .run{grid-column:1/-1;display:flex;align-items:center;gap:12px}
 .bar{flex:1;height:12px;border-radius:99px;background:#e8ecf4;overflow:hidden}
 #fill{display:block;height:100%;width:0;border-radius:99px;background:var(--blue);transition:width .3s}
@@ -60,6 +59,6 @@ h2{margin:14px 0 4px;font-size:34px;font-weight:700;line-height:1.05}
 #overB:active{transform:translateY(4px);box-shadow:none}
 @keyframes pop{from{transform:scale(.5);opacity:0}}
 @media(max-width:350px){.logo{display:none}}
-@media(max-height:620px){#ui{gap:8px;max-width:900px;padding-block:8px 12px}header{grid-template-columns:auto minmax(0,1fr);align-items:center}.top{gap:8px}h1,.logo{display:none}.card{padding:4px 8px;border-radius:18px;grid-template-columns:44px auto 44px minmax(0,1fr)}.card button{height:44px;width:44px}.run{grid-column:auto}#num{font-size:20px}#name{font-size:13px;line-height:1.2}nav button{height:44px;border-radius:14px}}
+@media(max-height:620px){#ui{gap:8px;max-width:900px;padding-block:8px 12px}header{grid-template-columns:auto minmax(0,1fr);align-items:center}.top{gap:8px}h1,.logo{display:none}.card{padding:4px 8px;border-radius:18px;grid-template-columns:44px auto 44px minmax(0,1fr)}.card button{height:44px;width:44px}.run{grid-column:auto}#num{font-size:20px}nav button{height:44px;border-radius:14px}}
 @media(max-height:620px) and (max-width:560px){.run .bar{display:none}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
