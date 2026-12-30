@@ -1,0 +1,11 @@
+All sounds are CC0 1.0 (public domain): https://creativecommons.org/publicdomain/zero/1.0/
+Downloaded from OpenGameArt on 29 December 2026.
+
+music.mp3    "Cozy Puzzle In-Game 2" by MintoDog       https://opengameart.org/node/185146
+win.mp3      "Cozy Puzzle Clear (Jingle)" by MintoDog  https://opengameart.org/content/cozy-puzzle-jingle-result
+launch.mp3   maximize_008, Interface Sounds by Kenney  https://opengameart.org/content/interface-sounds
+blocked.mp3  error_006, same pack
+hint.mp3     confirmation_001, same pack
+click.mp3    click_001, same pack
+
+Kenney's four effects were converted from OGG to MP3 for this game.

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script src="https://bridge.playgama.com/v2/stable/playgama-bridge.js"></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Arrow Escape</title>
+<meta name="theme-color" content="#067a94">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23067a94'/%3E%3Cpath d='M7 25V13h12' fill='none' stroke='%23fff' stroke-width='5' stroke-linejoin='round' stroke-linecap='round'/%3E%3Cpath d='M17 5l10 8-10 8z' fill='%23fff'/%3E%3C/svg%3E">
+</head>
+<body>
+<template id="game">
+<svg id="scene" viewBox="0 0 1200 800" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--sky)"/><stop offset=".85" style="stop-color:var(--low)"/></linearGradient>
+    <g id="cloud"><path d="M20 60a24 24 0 0 1 6-47 38 38 0 0 1 70-6 28 28 0 0 1 44 16 19 19 0 0 1 2 37z"/></g>
+    <g id="pine"><path d="M0-92l24 38H13l20 32H18l22 34h-80l22-34h-15l20-32h-11z"/><path d="M-5 10H5v16H-5z"/></g>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1200v800H0z"/>
+  <g id="stars" fill="#fff"></g>
+  <circle cx="700" cy="250" r="150" fill="var(--sun)" opacity=".16"/><circle cx="700" cy="250" r="104" fill="var(--sun)" opacity=".25"/><circle cx="700" cy="250" r="64" fill="var(--sun)"/>
+  <g class="drift" fill="#fff"><use href="#cloud" x="420" y="150" opacity=".75"/><use href="#cloud" x="90" y="220" opacity=".6"/><use href="#cloud" x="960" y="130" opacity=".7"/></g>
+  <g class="drift slow" fill="#fff" opacity=".45"><use href="#cloud" x="640" y="330"/><use href="#cloud" x="240" y="360"/><use href="#cloud" x="1010" y="340"/></g>
+  <path fill="var(--far)" d="M0 560C110 470 210 440 320 520c80-90 190-140 300-30 90-70 180-90 280 10 90-70 200-70 300 10v290H0z"/>
+  <path fill="#fff" opacity=".13" d="M320 520c80-90 190-140 300-30-120-60-190-20-240 60z"/>
+  <path fill="var(--mid)" d="M0 660c150-90 290-80 420-10 130-80 270-90 400-10 130-70 260-70 380 0v160H0z"/>
+  <g fill="var(--near)"><use href="#pine" x="446" y="640"/><use href="#pine" transform="translate(490 650) scale(.7)"/><use href="#pine" transform="translate(752 622) scale(.8)"/><use href="#pine" x="130" y="610"/><use href="#pine" transform="translate(180 622) scale(.7)"/><use href="#pine" x="1010" y="612"/><use href="#pine" transform="translate(1064 622) scale(.75)"/></g>
+  <path fill="var(--near)" d="M0 730c200-70 420-50 600-20s400 30 600-30v120H0z"/>
+</svg>
+<canvas id="board" tabindex="0" role="application" aria-label="Arrow board. Use the arrow keys to choose an arrow and Enter to launch it."></canvas>
+<div id="ui">
+  <header>
+    <div class="top">
+      <svg class="logo" viewBox="0 0 44 44" aria-hidden="true"><rect width="44" height="44" rx="13" fill="#fff"/><path d="M12 33V20h12" fill="none" stroke="#1f5fe0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><path d="M23 10l12 10-12 10z" fill="#1f5fe0" stroke="#1f5fe0" stroke-width="2" stroke-linejoin="round"/></svg>
+      <h1>Arrow Escape</h1>
+      <div id="lives" role="img" aria-label="3 lives left"></div>
+    </div>
+    <div class="card">
+      <button id="prev" aria-label="Previous level"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="now"><strong id="num">Level 1</strong></div>
+      <button id="next" aria-label="Next level"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+      <div class="run"><div class="bar"><i id="fill"></i></div><span id="left" role="status"></span></div>
+    </div>
+  </header>
+  <div id="stage"></div>
+  <p id="tip" hidden></p>
+  <nav>
+    <button id="restart" aria-label="Restart level"><svg viewBox="0 0 24 24"><path d="M5 12a7 7 0 1 0 2.300-5.200M5 4v4h4"/></svg></button>
+    <button id="hint"><svg viewBox="0 0 24 24"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.500 10.900V15h7v-1.100A6 6 0 0 0 12 3z"/></svg><span>Hint</span><b id="hints">3</b></button>
+    <button id="sound" aria-label="Sound" aria-pressed="true"><svg viewBox="0 0 24 24"><path d="M4 9.500v5h3.500L12 18.500V5.500L7.500 9.500z"/><path class="on" d="M15.500 9a4.200 4.200 0 0 1 0 6M18 6.500a7.800 7.800 0 0 1 0 11"/><path class="off" d="M16 9.500l5 5m0-5l-5 5"/></svg></button>
+  </nav>
+</div>
+<div id="over" role="dialog" aria-modal="true" aria-labelledby="overT" hidden>
+  <div class="panel">
+    <div id="overArt"></div>
+    <h2 id="overT"></h2>
+    <p id="overP"></p>
+    <button id="overB"></button>
+  </div>
+</div>
+</template>
+<script src="host.js"></script>
+</body>
+</html>
